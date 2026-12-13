@@ -107,7 +107,7 @@
 .card-link:hover h3 { color: var(--steel); }
 .card-link:focus-visible { outline: 3px solid var(--steel); outline-offset: -3px; }
 
-.photo { aspect-ratio: 4 / 3; background: #eef1f4; border-bottom: 1px solid var(--card-rule); overflow: hidden; }
+.photo { aspect-ratio: 1 / 1; background: #eef1f4; border-bottom: 1px solid var(--card-rule); overflow: hidden; }
 .photo img { display: block; width: 100%; height: 100%; object-fit: contain; }  /* whole photo, never cropped */
 
 .ph {
@@ -243,7 +243,7 @@
 .pricerow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
 .pricerow .price { font-size: 28px; }
 .pricerow .price.call { font-size: 15px; }
-.info h3 {
+.info h2 {
   margin: 24px 0 6px;
   font-family: "Bitter", Georgia, serif;
   font-size: 18px; font-weight: 700; color: var(--navy);
@@ -567,7 +567,7 @@ dialog::backdrop { background: rgba(8, 16, 26, 0.55); }
 #viewer .count { left: 50%; bottom: 18px; transform: translateX(-50%); }
 
 @media (max-width: 600px) {
-  .gallery .nav { width: 38px; height: 38px; }
+  .gallery .expand { width: 44px; height: 44px; }
   #viewer img { max-width: 100vw; max-height: calc(100vh - 120px); }
   #viewer .nav { top: auto; bottom: 12px; transform: none; }
   #viewer .count { bottom: 22px; }
@@ -613,7 +613,7 @@ dialog::backdrop { background: rgba(8, 16, 26, 0.55); }
 @media (min-width: 820px) {
   .detail-grid { grid-template-areas: "gallery info" "details info"; align-items: start; }
 }
-.details h3 {
+.details h2 {
   margin: 0 0 8px;
   font-family: "Bitter", Georgia, serif;
   font-size: 18px; font-weight: 700; color: var(--navy);
@@ -642,4 +642,8 @@ dialog::backdrop { background: rgba(8, 16, 26, 0.55); }
   .stepper { justify-content: space-between; }
   .stepper .step span { display: none; }       /* arrows only on phones */
   .stepper .pos { white-space: normal; text-align: center; }
+  /* finger-sized tap areas (44px) on phones */
+  .stepper .step { min-width: 44px; min-height: 44px; justify-content: center; }
+  .machnav .back { padding: 12px 0; margin: -12px 0; }   /* bigger tap area, same spacing */
+  .fopt { padding: 12px 0; }
 }

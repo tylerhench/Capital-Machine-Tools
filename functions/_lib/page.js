@@ -98,14 +98,14 @@ export function detailHTML(m) {
         '<h1>' + esc(name(m)) + '</h1>' +
         '<div class="pricerow">' + priceHTML(m) + tag + '</div>' +
         specsHTML(rows) +
-        (m.condition ? '<h3>Condition and Features</h3><p class="text">' + esc(m.condition) + '</p>' : '') +
+        (m.condition ? '<h2>Condition and Features</h2><p class="text">' + esc(m.condition) + '</p>' : '') +
         '<div class="buttons">' +
           '<a class="btn" href="tel:' + TEL + '">Call ' + PHONE + '</a>' +
           '<a class="btn secondary" href="mailto:' + EMAIL + '?subject=' + subject + '">Email About This Machine</a>' +
         '</div>' +
         '<p class="note">Want to see it run? Call ahead and we will have it under power when you arrive.</p>' +
       '</div>' +
-      (m.description ? '<div class="details"><h3>More Details</h3><p class="text">' + esc(m.description) + '</p></div>' : '') +
+      (m.description ? '<div class="details"><h2>More Details</h2><p class="text">' + esc(m.description) + '</p></div>' : '') +
     '</div>' +
   '</article>';
 }

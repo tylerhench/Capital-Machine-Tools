@@ -212,10 +212,71 @@
     }[sort];
     return list.slice().sort(cmp);
   }
+  /* ---------- Keyword search ----------
+     Looks through everything written about a machine (name, type, category,
+     specs, power, condition and details), not just the name. Punctuation and
+     spacing are ignored ("VM-10" finds "VM10"), plurals and word endings are
+     forgiven ("mills" finds "milling"), common shop abbreviations are expanded
+     ("VMC" finds "vertical machining center"), and filler words are skipped.
+     Every keyword must match; if no machine matches them all, machines that
+     match any of them are shown instead, with a note saying so. */
+
+  var STOP_WORDS = ['a', 'an', 'and', 'the', 'for', 'with', 'of', 'in', 'on', 'to', 'or',
+    'used', 'machine', 'machines', 'sale', 'buy', 'looking'];
+  var SYNONYMS = {
+    vmc: ['vertical machining', 'vertical mill'],
+    hmc: ['horizontal machining', 'horizontal mill'],
+    mill: ['milling', 'machining center'],
+    lathe: ['turning'],
+    edm: ['electrical discharge', 'wire edm', 'sinker'],
+    grinder: ['grinding'],
+    press: ['brake', 'punch'],
+    saw: ['bandsaw', 'cutoff'],
+    atc: ['tool changer'],
+    cat40: ['cat 40'], cat50: ['cat 50']
+  };
+  function plain(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim(); }
+  function compact(s) { return plain(s).replace(/[\s.]+/g, ''); }
+  function stem(w) {
+    return w.replace(/(ings|ing|ers|er|es|s)$/, function (end) { return w.length - end.length >= 3 ? '' : end; });
+  }
+  function searchText(m) {
+    var specs = (m.specs || []).map(function (r) { return r.join(' '); }).join(' ');
+    var text = plain([m.year, m.manufacturer, m.model, m.type, m.category, specs, m.power, m.condition, m.description].join(' '));
+    return { text: ' ' + text + ' ', squashed: text.replace(/[\s.]+/g, '') };
+  }
+  function keywords() {
+    return plain(query).split(' ').filter(function (w) { return w && STOP_WORDS.indexOf(w) === -1; });
+  }
+  function hasKeyword(hay, w) {
+    if (hay.text.indexOf(w) !== -1) return true;
+    if (w.length >= 2 && hay.squashed.indexOf(compact(w)) !== -1) return true;
+    var root = stem(w);
+    if (root !== w && hay.text.indexOf(' ' + root) !== -1) return true;
+    var alts = SYNONYMS[w] || SYNONYMS[root] || [];
+    return alts.some(function (a) { return hay.text.indexOf(a) !== -1; });
+  }
+  function fullMatch(m, words) {
+    var hay = searchText(m);
+    return words.every(function (w) { return hasKeyword(hay, w); })
+      // also catch model numbers typed with a space, e.g. "VM 10"
+      || (words.length > 1 && hay.squashed.indexOf(words.join('')) !== -1);
+  }
+  var searchMode = { q: null, loose: false };
+  function looseSearch() {
+    if (searchMode.q !== query) {
+      var words = keywords();
+      searchMode.q = query;
+      searchMode.loose = words.length > 1 && !machines.some(function (m) { return inGrid(m) && fullMatch(m, words); });
+    }
+    return searchMode.loose;
+  }
   function matches(m) {
-    if (!query) return true;
-    var hay = [m.year, m.manufacturer, m.model, m.type, m.category].join(' ').toLowerCase();
-    return query.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) !== -1; });
+    var words = keywords();
+    if (!words.length) return true;
+    if (!looseSearch()) return fullMatch(m, words);
+    var hay = searchText(m);
+    return words.some(function (w) { return hasKeyword(hay, w); });
   }
   function inCats(m) { return !selectedCats.length || selectedCats.indexOf(m.category) !== -1; }
   function inMakes(m) { return !selectedMakes.length || selectedMakes.indexOf(m.manufacturer) !== -1; }
@@ -234,7 +295,7 @@
       ? '<h2 class="section-title">Your inventory</h2>' +
         '<p class="lead">Add machines, update prices and mark them sold. Changes show on the public Inventory page right away.</p>' +
         '<div class="ebaybox" id="ebaybox"></div>'
-      : '<h2 class="section-title">Machines in Stock</h2>' +
+      : '<h1 class="section-title">Machines in Stock</h1>' +
         '<p class="lead">Every machine is in our 50,000 sq. ft. warehouse, and most can be run under power for your inspection. Call Dave at <a href="tel:' + TEL + '">' + PHONE + '</a>.</p>';
 
     app.innerHTML = intro +
@@ -399,7 +460,8 @@
   function renderCounts(list) {
     var el = $('#counts');
     if (!ADMIN) {
-      el.textContent = list.length + (list.length === 1 ? ' machine' : ' machines') + (filtering() || query ? ' found' : ' in stock');
+      el.textContent = list.length + (list.length === 1 ? ' machine' : ' machines') + (filtering() || query ? ' found' : ' in stock') +
+        (list.length && looseSearch() ? '. Nothing matched all of your words, so these match some of them.' : '');
       return;
     }
     var base = machines.filter(function (m) { return matches(m) && inCats(m) && inMakes(m); });
@@ -410,6 +472,7 @@
   }
 
   function renderResults() {
+    searchMode.q = null;   // machines, filters or "show sold" may have changed
     renderFilters();
     var list = sorted(machines.filter(function (m) { return inGrid(m) && matches(m) && inCats(m) && inMakes(m); }));
     renderCounts(list);
@@ -561,14 +624,14 @@
             '<h1>' + esc(name(m)) + '</h1>' +
             '<div class="pricerow">' + priceHTML(m) + tagHTML(m) + '</div>' +
             specsHTML(rows, 'large') +
-            (m.condition ? '<h3>Condition and Features</h3><p class="text">' + esc(m.condition) + '</p>' : '') +
+            (m.condition ? '<h2>Condition and Features</h2><p class="text">' + esc(m.condition) + '</p>' : '') +
             '<div class="buttons">' +
               '<a class="btn" href="tel:' + TEL + '">Call ' + PHONE + '</a>' +
               '<a class="btn secondary" href="mailto:' + EMAIL + '?subject=' + subject + '">Email About This Machine</a>' +
             '</div>' +
             '<p class="note">Want to see it run? Call ahead and we will have it under power when you arrive.</p>' +
           '</div>' +
-          (m.description ? '<div class="details"><h3>More Details</h3><p class="text">' + esc(m.description) + '</p></div>' : '') +
+          (m.description ? '<div class="details"><h2>More Details</h2><p class="text">' + esc(m.description) + '</p></div>' : '') +
         '</div>' +
       '</article>';
 
